@@ -1,105 +1,162 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import random
+import time
+import pandas as pd
 
-# Page Setup
-st.set_page_config(page_title="Say The Word!", layout="centered")
+# Page Configuration for a clean, single-column layout
+st.set_page_config(page_title="Say The Word!", layout="centered", initial_sidebar_state="collapsed")
 
-# Visual Styling
+# Custom CSS to mimic the layout and color scheme of the screenshot
 st.markdown("""
     <style>
-    .main { background-color: #FDF9F3; font-family: 'Helvetica', sans-serif; }
-    .stApp { max-width: 800px; margin: 0 auto; }
-    .game-header { text-align: center; color: #E67E22; margin-bottom: 20px; }
-    .card-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
-    .game-card { 
-        border: 3px solid #2C3E50; border-radius: 12px; padding: 20px; 
-        text-align: center; background: white; font-size: 1.2rem; font-weight: bold;
+    /* Main background color from screenshot */
+    .stApp { background-color: #FDF9F3; }
+
+    /* Main UI elements */
+    .st-bb { border: 1px solid #2C3E50 !important; border-radius: 8px !important; }
+    .leaderboard-box { 
+        border: 2px solid #2C3E50; 
+        border-radius: 8px; 
+        padding: 15px; 
+        background: white; 
+        text-align: center;
     }
-    .how-to-play { 
-        background: #FFF; border: 2px dashed #E67E22; border-radius: 10px; 
-        padding: 20px; margin-top: 30px; 
+    .mic-debug {
+        background-color: #1A1A1A;
+        color: #00FF00; /* Green text like in image */
+        font-family: monospace;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #2C3E50;
+        margin-bottom: 20px;
     }
-    .how-to-play h3 { color: #E67E22; margin-top: 0; }
+    .active-card {
+        background-color: #2ECC71 !important; /* Green highlight */
+        color: white !important;
+        transform: scale(1.05);
+    }
     </style>
     """, unsafe_allow_html=True)
 
-st.markdown("<h1 class='game-header'>🎤 SAY THE WORD!</h1>", unsafe_allow_html=True)
+# 1. Page Layout (Main Column vs. Leaderboard)
+col_main, col_leaderboard = st.columns([3, 1], gap="large")
 
-# 1. Inputs
-col1, col2 = st.columns([2, 1])
-with col1:
-    user_name = st.text_input("Player Name", placeholder="Enter your name...")
-with col2:
-    level = st.selectbox("Difficulty", ["Easy", "Medium", "Hard", "Extreme"])
+with col_leaderboard:
+    st.markdown("<div class='leaderboard-box'><strong>🏆 LEADERBOARD</strong><br><br><small>No scores yet! Be the first to play.</small></div>", unsafe_allow_html=True)
 
-# 2. Game Setup (The 8 Cards)
-word_pairs = [("🎩", "Hat"), ("🐱", "Cat")]
-game_data = [random.choice(word_pairs) for _ in range(8)]
-target_words = [w[1].lower() for w in game_data]
+with col_main:
+    st.image("https://i.imgur.com/your-logo.png", use_column_width=False, width=250, output_format="PNG") # Use a clean title image
+    st.markdown("<h3>ON THE BEAT CHALLENGE 🎤</h3>", unsafe_allow_html=True)
 
-# Grid Display
-st.markdown("### ROUND 1 / 5")
-cols = st.columns(4)
-for i, item in enumerate(game_data[:4]):
-    cols[i].markdown(f"<div id='card-{i}' class='game-card'><h1>{item[0]}</h1>{item[1]}</div>", unsafe_allow_html=True)
+    # UI Elements from Screenshot
+    st.text_input("Player Name", placeholder="Enter your name...", label_visibility="collapsed")
+    st.markdown("<div class='mic-debug'>🔍 MIC DEBUG: Waiting for mic...</div>", unsafe_allow_html=True)
+    st.text_input("Enter Name", placeholder="Enter name...", label_visibility="collapsed")
 
-cols2 = st.columns(4)
-for i, item in enumerate(game_data[4:]):
-    cols2[i].markdown(f"<div id='card-{i+4}' class='game-card'><h1>{item[0]}</h1>{item[1]}</div>", unsafe_allow_html=True)
+    # Difficulty Level Buttons
+    col_l1, col_l2, col_l3, col_l4 = st.columns(4)
+    level1 = col_l1.button("LVL 1 - EASY")
+    level2 = col_l2.button("LVL 2 - MEDIUM")
+    level3 = col_l3.button("LVL 3 - HARD")
+    level4 = col_l4.button("LVL 4 - EXTREME")
 
-# 3. Game Trigger & Voice Logic
-if st.button("🚀 START GAME", use_container_width=True):
-    if not user_name:
-        st.warning("Please enter your name to start!")
-    else:
-        # The JavaScript "Engine"
-        components.html(f"""
-            <script>
-            const words = {target_words};
-            const cards = window.parent.document.querySelectorAll('.game-card');
+    # Game Content (The Grid)
+    st.markdown("### ROUND 1 / 5")
+    st.markdown("#### GET READY — MEMORISE THESE WORDS!")
+    st.markdown("<h2 style='text-align:center;'>=</h2><h4 style='text-align:center;'>vs</h4>", unsafe_allow_html=True)
+
+    # Generate 8 cards based on the rhyming pattern in the image (Hat vs. Cat)
+    words = [("🎩", "Hat"), ("🐱", "Cat")]
+    grid_words = [random.choice(words) for _ in range(8)]
+    
+    # Render the 4x2 grid of cards
+    grid_cols = st.columns(4)
+    grid_cols2 = st.columns(4)
+    
+    for i in range(4):
+        grid_cols[i].markdown(f"""
+            <div id='card-{i}' class='st-bb' style='text-align:center; padding:15px; background:white;'>
+                <h3>{grid_words[i][0]}</h3>
+                <p>{grid_words[i][1]}</p>
+            </div>
+            """, unsafe_allow_html=True)
             
-            // Voice setup
+    for i in range(4, 8):
+        grid_cols2[i-4].markdown(f"""
+            <div id='card-{i}' class='st-bb' style='text-align:center; padding:15px; background:white;'>
+                <h3>{grid_words[i][0]}</h3>
+                <p>{grid_words[i][1]}</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+    # Start Button with JavaScript "Beat Engine"
+    if st.button("▶ START"):
+        # This injects the game's core logic: a rhythmic timer and speech recognition.
+        # It handles the "flashing green" rule automatically.
+        st.components.v1.html(f"""
+            <script>
+            // 1. Core game variables from Python
+            const target_words = { [w[1].lower() for w in grid_words] };
+            const beat_interval = 1000; // 1 second "beat"
+            let current_beat = 0;
+            
+            // 2. Locate the card elements in the main Python page
+            // Streamlit renders in an iframe, so we must target the parent document.
+            const cards = window.parent.document.querySelectorAll('.st-bb[id^="card-"]');
+
+            // 3. Initialize Browser Voice Recognition
             const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
             recognition.continuous = true;
             recognition.interimResults = false;
             
-            function startSequence() {{
-                let currentBeat = 0;
+            function startGame() {{
+                console.log("Game started...");
                 recognition.start();
                 
+                // 4. Run the "Beat Engine"
                 const interval = setInterval(() => {{
-                    // Reset previous card color
-                    if (currentBeat > 0) cards[currentBeat-1].style.backgroundColor = "white";
                     
-                    if (currentBeat < 8) {{
-                        // Light up current card
-                        cards[currentBeat].style.backgroundColor = "#2ECC71";
-                        cards[currentBeat].style.color = "white";
-                        currentBeat++;
+                    // Reset previous card state
+                    if (current_beat > 0) {{
+                        cards[current_beat - 1].classList.remove('active-card');
+                    }}
+                    
+                    // Light up the current card
+                    if (current_beat < 8) {{
+                        cards[current_beat].classList.add('active-card');
+                        current_beat++;
                     }} else {{
+                        // Game Over!
                         clearInterval(interval);
                         recognition.stop();
-                        alert("Game Complete! Great job, " + "{user_name}");
+                        console.log("Sequence Complete!");
                     }}
-                }}, 1000); // 1 second per word
+                    
+                }}, beat_interval);
             }}
 
-            startSequence();
+            // 5. Speech Validation Logic
+            recognition.onresult = (event) => {{
+                const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+                console.log("We heard: " + transcript);
+                
+                // Add your scoring logic here based on whether 'transcript' matches target_words[current_beat]
+            }};
+
+            // Auto-run when the START button component loads
+            startGame();
             </script>
         """, height=0)
 
-# 4. How To Play Section
-st.markdown(f"""
-    <div class="how-to-play">
-        <h3>📖 HOW TO PLAY</h3>
-        <ol>
-            <li><b>Identity:</b> Enter your name and select your level above.</li>
-            <li><b>Memorize:</b> Look at the 8 cards. You'll see rhyming words like "Hat" and "Cat".</li>
-            <li><b>The Beat:</b> When you hit <b>START</b>, the cards will flash <b>GREEN</b> one by one.</li>
-            <li><b>Speak:</b> Say the word out loud exactly when the card lights up.</li>
-            <li><b>Score:</b> Complete all 5 rounds to climb the leaderboard!</li>
-        </ol>
-        <p><i>Note: Please ensure your browser has <b>microphone permissions</b> enabled for this site.</i></p>
-    </div>
-    """, unsafe_allow_html=True)
+    # Build the 'How to Play' box
+    st.markdown("""
+        <div class="st-bb" style="background: white; padding: 20px; margin-top: 20px;">
+            <b style="color:red">HOW TO PLAY</b>
+            <ol>
+                <li>Enter your name, pick a level, click START.</li>
+                <li>2s countdown — memorise the two rhyming words.</li>
+                <li><b>GO!</b> All 8 cards flash green in <b>1 SECONDS</b> each. Say each word as it lights up!</li>
+                <li>Score added to the leaderboard on the right!</li>
+            </ol>
+        </div>
+        """, unsafe_allow_html=True)
